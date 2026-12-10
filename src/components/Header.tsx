@@ -1,21 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { TOOLS } from '../data/tools';
 
-const tools = [
-  { name: 'Word Counter', path: '/' },
-  { name: 'Case Converter', path: '/case-converter' },
-  { name: 'Text Diff', path: '/text-diff' },
-  { name: 'Lorem Ipsum', path: '/lorem-ipsum' },
-  { name: 'Verb Finder', path: '/verb-finder' },
-  { name: 'Readability Scorer', path: '/readability-scorer' },
-  { name: 'Word Frequency', path: '/word-frequency' },
-  { name: 'Passive Voice', path: '/passive-voice' },
-  { name: 'Tone Analyzer', path: '/tone-analyzer' },
-  { name: 'Adverb & Fluff Spotter', path: '/adverb-spotter' },
-  { name: 'Sentence Length Analyzer', path: '/sentence-length' },
-  { name: 'Grammar Checker', path: '/grammar-checker' },
-];
+const tools = TOOLS;
+const samePath = (a: string, b: string) => (a.replace(/\/+$/, '') || '/') === (b.replace(/\/+$/, '') || '/');
 
 const Header = () => {
   const location = useLocation();
@@ -88,7 +77,7 @@ const Header = () => {
             <div
               id="tools-menu"
               role="menu"
-              className={`absolute top-full left-1/2 -translate-x-1/2 w-[480px] bg-white rounded-3xl shadow-2xl border border-slate-100 p-4 grid grid-cols-2 gap-2 transition-all duration-200 ${
+              className={`absolute top-full left-1/2 -translate-x-1/2 w-[520px] max-h-[70vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-100 p-4 grid grid-cols-2 gap-2 transition-all duration-200 ${
                 isToolsOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
               }`}
             >
@@ -98,7 +87,7 @@ const Header = () => {
                   to={tool.path}
                   role="menuitem"
                   className={`px-4 py-3 rounded-2xl text-sm font-bold transition-all hover:bg-indigo-50 hover:text-indigo-600 ${
-                    currentPath === tool.path ? 'bg-slate-50 text-indigo-600' : 'text-slate-600'
+                    samePath(currentPath, tool.path) ? 'bg-slate-50 text-indigo-600' : 'text-slate-600'
                   }`}
                 >
                   {tool.name}
@@ -107,14 +96,14 @@ const Header = () => {
             </div>
           </div>
 
-          <Link to="/blog" className="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors">
+          <Link to="/blog/" className="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors">
             Blog & Guides
           </Link>
         </nav>
 
         {/* Desktop CTA */}
         <div className="hidden md:flex items-center gap-4">
-          <Link to="/contact" className="px-6 py-2.5 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-indigo-600 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5">
+          <Link to="/contact/" className="px-6 py-2.5 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-indigo-600 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5">
             Support
           </Link>
         </div>
@@ -142,14 +131,14 @@ const Header = () => {
                 key={tool.path}
                 to={tool.path}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`font-bold text-lg ${currentPath === tool.path ? 'text-indigo-600' : 'text-slate-700'}`}
+                className={`font-bold text-lg ${samePath(currentPath, tool.path) ? 'text-indigo-600' : 'text-slate-700'}`}
               >
                 {tool.name}
               </Link>
             ))}
             <hr className="border-slate-100 my-4" />
-            <Link to="/blog" onClick={() => setIsMobileMenuOpen(false)} className="font-bold text-lg text-slate-700">Blog</Link>
-            <Link to="/contact" onClick={() => setIsMobileMenuOpen(false)} className="font-bold text-lg text-slate-700">Support</Link>
+            <Link to="/blog/" onClick={() => setIsMobileMenuOpen(false)} className="font-bold text-lg text-slate-700">Blog</Link>
+            <Link to="/contact/" onClick={() => setIsMobileMenuOpen(false)} className="font-bold text-lg text-slate-700">Support</Link>
           </div>
         </div>
       )}

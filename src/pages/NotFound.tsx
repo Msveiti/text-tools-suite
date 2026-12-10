@@ -4,9 +4,9 @@ import { FileText, Type, GitCompare, Search } from 'lucide-react';
 
 const tools = [
   { name: 'Word Counter', path: '/', description: 'Count words, characters, sentences and reading time.', icon: FileText },
-  { name: 'Case Converter', path: '/case-converter', description: 'Switch text between upper, lower, title and sentence case.', icon: Type },
-  { name: 'Text Diff', path: '/text-diff', description: 'Compare two versions of a text and see every change.', icon: GitCompare },
-  { name: 'Verb Finder', path: '/verb-finder', description: 'Highlight and count every verb in your writing.', icon: Search },
+  { name: 'Case Converter', path: '/case-converter/', description: 'Switch text between upper, lower, title and sentence case.', icon: Type },
+  { name: 'Text Diff', path: '/text-diff/', description: 'Compare two versions of a text and see every change.', icon: GitCompare },
+  { name: 'Verb Finder', path: '/verb-finder/', description: 'Highlight and count every verb in your writing.', icon: Search },
 ];
 
 const NotFound = () => (
@@ -49,8 +49,8 @@ const NotFound = () => (
     </div>
 
     <div className="mt-10 flex flex-wrap gap-6 text-sm font-bold">
-      <Link to="/blog" className="text-indigo-600 hover:underline">Writing guides</Link>
-      <Link to="/contact" className="text-indigo-600 hover:underline">Contact support</Link>
+      <Link to="/blog/" className="text-indigo-600 hover:underline">Writing guides</Link>
+      <Link to="/contact/" className="text-indigo-600 hover:underline">Contact support</Link>
       <Link to="/" className="text-indigo-600 hover:underline">All tools</Link>
     </div>
   </div>

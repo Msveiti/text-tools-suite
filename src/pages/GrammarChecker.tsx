@@ -31,7 +31,7 @@ const GrammarChecker = () => {
 
     // RULE 3: Basic Article Error ("a" before vowel)
     // Note: English phonetics are tricky (e.g., "a user", "an hour"). This catches the basic mistakes.
-    escaped = escaped.replace(/\b([Aa])\s+([aeiouAEIOU][a-zA-Z]*)\b/g, (match, p1, p2) => {
+    escaped = escaped.replace(/\b([Aa])\s+([aeiouAEIOU][a-zA-Z]*)\b/g, (match, _p1, p2) => {
       const lowerWord = p2.toLowerCase();
       // Ignore common phonetic exceptions
       if (lowerWord.startsWith('u') || lowerWord.startsWith('eu') || lowerWord.startsWith('one')) {
@@ -41,14 +41,30 @@ const GrammarChecker = () => {
       return `<mark class="bg-orange-200 text-orange-900 font-bold px-1 rounded border border-orange-300 cursor-help" title="Rule: Use 'an' before a vowel sound">${match}</mark>`;
     });
 
+    // RULE 3b: Common word mix-ups
+    const mixups: [RegExp, string][] = [
+      [/\b(could|should|would|must|might) of\b/gi, "Use 'have' (e.g. 'could have'), not 'of'"],
+      [/\balot\b/gi, "'A lot' is two words"],
+      [/\b(more|less|better|worse|rather|other|bigger|smaller|faster|easier|harder) then\b/gi, "Use 'than' for comparisons"],
+      [/\byour welcome\b/gi, "Use 'you're welcome' (you are)"],
+      [/\birregardless\b/gi, "Use 'regardless'"],
+      [/\bits a\b/g, "Did you mean 'it's a' (it is)?"],
+    ];
+    mixups.forEach(([pattern, tip]) => {
+      escaped = escaped.replace(pattern, (match) => {
+        errorCount++;
+        return `<mark class="bg-rose-100 text-rose-900 font-bold px-1 rounded border border-rose-300 cursor-help" title="${tip.replace(/'/g, '&#39;')}">${match}</mark>`;
+      });
+    });
+
     // RULE 4: Missing capitalization at the start of a sentence
-    escaped = escaped.replace(/([.!?]\s+)([a-z])/g, (match, p1, p2) => {
+    escaped = escaped.replace(/([.!?]\s+)([a-z])/g, (_match, p1, p2) => {
       errorCount++;
       return `${p1}<mark class="bg-blue-200 text-blue-900 font-bold px-1 rounded border border-blue-300 cursor-help" title="Error: Sentence should start with a capital letter">${p2}</mark>`;
     });
 
     // RULE 5: Double spaces between words
-    escaped = escaped.replace(/([A-Za-z.,!?])\s{2,}([A-Za-z])/g, (match, p1, p2) => {
+    escaped = escaped.replace(/([A-Za-z.,!?])\s{2,}([A-Za-z])/g, (_match, p1, p2) => {
       errorCount++;
       return `${p1}<mark class="bg-purple-200 text-purple-900 font-bold px-1 rounded border border-purple-300 cursor-help" title="Error: Multiple spaces detected">  </mark>${p2}`;
     });

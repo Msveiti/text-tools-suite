@@ -31,7 +31,7 @@ const VerbFinder = () => {
     if (!text.trim()) return { __html: '' };
     
     // We clone the document so we don't mutate the original
-    const doc = nlp(text).clone();
+    const doc = nlp(text);
     
     // Wrap verbs in temporary unique tokens
     doc.verbs().prepend('[[[').append(']]]');

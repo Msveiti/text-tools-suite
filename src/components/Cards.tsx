@@ -14,7 +14,7 @@ export const StatCard = ({
     <span className={`text-2xl md:text-4xl font-black mb-1 md:mb-2 ${colorClass}`}>
       {value}
     </span>
-    <span className="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
+    <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">
       {label}
     </span>
   </div>
@@ -34,6 +34,7 @@ export const SocialCard = ({
 }) => {
   const percentage = Math.min((current / limit) * 100, 100);
   const isOver = current > limit;
+  const isNear = !isOver && current >= limit * 0.9;
 
   return (
     <div className="bg-white p-4 md:p-6 rounded-3xl border border-slate-100 mb-4">
@@ -46,17 +47,17 @@ export const SocialCard = ({
         </div>
         <span
           className={`text-[10px] md:text-xs font-black ${
-            isOver ? 'text-rose-500' : 'text-slate-400'
+            isOver ? 'text-rose-600' : isNear ? 'text-amber-600' : 'text-slate-500'
           }`}
         >
-          {current} / {limit}
+          {current.toLocaleString()} / {limit.toLocaleString()}
         </span>
       </div>
 
       <div className="w-full bg-slate-100 h-1.5 md:h-2 rounded-full overflow-hidden">
         <div
           className={`h-full transition-all duration-500 ${
-            isOver ? 'bg-rose-500' : 'bg-indigo-500'
+            isOver ? 'bg-rose-500' : isNear ? 'bg-amber-500' : 'bg-indigo-500'
           }`}
           style={{ width: `${percentage}%` }}
         />

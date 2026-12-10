@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { getStats, getKeywordDensity, getAIInsights } from '../utils/textLogic';
+import { getStats, getKeywordDensity, getAIInsights, getUniqueWords } from '../utils/textLogic';
 import { StatCard, SocialCard } from '../components/Cards';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { SEO } from '../components/SEO';
@@ -15,7 +15,7 @@ const WordCounter = () => {
     <div className="max-w-7xl mx-auto px-6 animate-in">
       <SEO
         title="Professional Word Counter & Text Analyzer"
-        description="Free professional word counter. Get real-time stats, lexical density, reading time, and AI insights. No signup required."
+        description="Free professional word counter. Get real-time stats, lexical density, reading time, and instant writing feedback. No signup required."
         path="/"
         faqs={[
           { q: 'How does the word counter work?', a: 'Paste or type your text into the editor. Words, characters, sentences, paragraphs, reading time and speaking time update instantly as you type. Nothing is uploaded — all analysis runs in your browser.' },
@@ -40,7 +40,7 @@ const WordCounter = () => {
       {/* Header Section - condensed */}
       <div className="mb-8">
         <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-1">Free Word Counter &amp; Text Analyzer</h1>
-        <p className="text-slate-500 text-base font-medium">Real-time lexical signals.</p>
+        <p className="text-slate-500 text-base font-medium">Count words, characters, sentences and reading time as you type.</p>
       </div>
 
       {/* Top Stats Grid - tighter gap */}
@@ -130,7 +130,7 @@ const WordCounter = () => {
           <div className="bg-[#0F172A] p-8 rounded-[32px] text-white shadow-2xl shadow-indigo-900/20">
             <div className="flex items-center gap-2 mb-6">
               <span className="w-2 h-2 bg-indigo-400 rounded-full animate-pulse" />
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400">Verbo Intelligence</h3>
+              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400">Writing Feedback</h3>
             </div>
             <p className="text-slate-400 font-medium leading-relaxed">
               {aiInsights}
@@ -144,7 +144,7 @@ const WordCounter = () => {
                     <div className="text-xs uppercase text-slate-400 mb-1">Word Variety</div>
                     <div className="font-bold text-slate-200">
                       {(() => {
-                        const uniqueWords = new Set(text.toLowerCase().match(/\b\w+\b/g) || []);
+                        const uniqueWords = getUniqueWords(text);
                         return `${((uniqueWords.size / Math.max(stats.words, 1)) * 100).toFixed(0)}%`;
                       })()}
                     </div>
@@ -184,7 +184,7 @@ const WordCounter = () => {
                 <span className="text-slate-500 text-sm">Unique Words</span>
                 <span className="font-bold text-slate-900">
                   {(() => {
-                    const uniqueWords = new Set(text.toLowerCase().match(/\b\w+\b/g) || []);
+                    const uniqueWords = getUniqueWords(text);
                     return uniqueWords.size;
                   })()}
                 </span>

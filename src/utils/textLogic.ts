@@ -2,36 +2,86 @@
 
 export const STOP_WORDS = new Set(['the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'i', 'it', 'for', 'not', 'on', 'with', 'he', 'as', 'you', 'do', 'at', 'is', 'was', 'are']);
 
-export const getStats = (text: string) => {
-  const trimmed = text.trim();
-  const words = trimmed ? trimmed.split(/\s+/).filter(Boolean) : [];
-  const wordCount = words.length;
-  
-  // Actual loop for sentences
-  let sentenceCount = 0;
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+const EDGE_PUNCT = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
+
+// Abbreviations whose trailing period does not end a sentence.
+const ABBREVIATIONS = new Set([
+  'mr', 'mrs', 'ms', 'dr', 'prof', 'sr', 'jr', 'st', 'mt', 'vs', 'etc', 'e.g', 'i.e', 'cf', 'al',
+  'approx', 'dept', 'est', 'fig', 'inc', 'ltd', 'co', 'corp', 'no', 'vol', 'pp', 'ed', 'jan', 'feb',
+  'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec', 'u.s', 'u.k', 'a.m', 'p.m',
+]);
+
+/**
+ * Split text into words the way a person (or Google Docs) would count them:
+ * whitespace-separated tokens that contain at least one letter or digit.
+ * Standalone dashes, bullets and emoji are not words.
+ */
+export const getWords = (text: string): string[] =>
+  text.split(/\s+/).filter((token) => WORD_CHAR.test(token));
+
+/** Lower-case a word and strip surrounding punctuation and possessive 's. */
+export const normalizeWord = (word: string): string =>
+  word
+    .toLowerCase()
+    .replace(EDGE_PUNCT, '')
+    .replace(/['’]s$/u, '');
+
+export const getUniqueWords = (text: string): Set<string> =>
+  new Set(getWords(text).map(normalizeWord).filter(Boolean));
+
+/** Count user-perceived characters (an emoji or accented letter counts once). */
+export const countCharacters = (text: string): number => {
+  const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment: (t: string) => Iterable<unknown> } }).Segmenter;
+  if (Seg) {
+    let n = 0;
+    for (const _ of new Seg(undefined, { granularity: 'grapheme' }).segment(text)) { void _; n++; }
+    return n;
+  }
+  return Array.from(text).length;
+};
+
+export const countSentences = (text: string): number => {
+  const tokens = text.trim().split(/\s+/).filter(Boolean);
+  let count = 0;
   let inSentence = false;
-  
-  // Loop through each character to identify sentences
-  for (let i = 0; i < trimmed.length; i++) {
-    const char = trimmed[i];
-    if (/[a-zA-Z0-9]/.test(char)) {
-      inSentence = true;
-    } else if (/[.!?]/.test(char) && inSentence) {
-      sentenceCount++;
+
+  tokens.forEach((token, i) => {
+    if (WORD_CHAR.test(token)) inSentence = true;
+    // Ignore closing quotes/brackets after the terminal punctuation.
+    const core = token.replace(/["'”’)\]]+$/u, '');
+    if (!/[.!?…]$/u.test(core) || !inSentence) return;
+
+    const isLast = i === tokens.length - 1;
+    if (/[!?…]$/u.test(core) || /\.\.\.$/.test(core)) {
+      count++;
+      inSentence = false;
+      return;
+    }
+    // Trailing period: skip abbreviations and initials unless it's the end.
+    const bare = core.toLowerCase().replace(/^[^\p{L}\p{N}]+/u, '').replace(/\.$/, '');
+    const isAbbreviation = ABBREVIATIONS.has(bare) || /^\p{L}$/u.test(bare);
+    const next = tokens[i + 1];
+    const nextStartsLower = next ? /^[^\p{L}\p{N}]*\p{Ll}/u.test(next) : false;
+    if (isLast || (!isAbbreviation && !nextStartsLower)) {
+      count++;
       inSentence = false;
     }
-  }
-  // Count the last sentence if text doesn't end with punctuation
-  if (inSentence) sentenceCount++;
-  
-  // Actual loop for paragraphs
-  const lines = trimmed.split('\n');
+  });
+
+  if (inSentence) count++;
+  return count;
+};
+
+export const getStats = (text: string) => {
+  const trimmed = text.trim();
+  const wordCount = getWords(trimmed).length;
+
+  // Paragraphs: blocks of non-empty lines separated by blank lines.
   let paragraphCount = 0;
   let isEmptyLine = true;
-  
-  // Loop through lines to count paragraphs
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
+  for (const raw of trimmed.split('\n')) {
+    const line = raw.trim();
     if (line.length > 0 && isEmptyLine) {
       paragraphCount++;
       isEmptyLine = false;
@@ -42,9 +92,9 @@ export const getStats = (text: string) => {
 
   return {
     words: wordCount,
-    characters: text.length,
-    charsNoSpaces: text.replace(/\s/g, '').length,
-    sentences: sentenceCount,
+    characters: countCharacters(text),
+    charsNoSpaces: countCharacters(text.replace(/\s/g, '')),
+    sentences: countSentences(trimmed),
     paragraphs: paragraphCount,
     readingTime: Math.ceil(wordCount / 200),
     speakingTime: Math.ceil(wordCount / 125),
@@ -53,7 +103,7 @@ export const getStats = (text: string) => {
 
 export const getKeywordDensity = (text: string) => {
   if (!text.trim()) return [];
-  const words = text.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter((w) => w.length > 2 && !STOP_WORDS.has(w));
+  const words = getWords(text).map(normalizeWord).filter((w) => w.length > 2 && /\p{L}/u.test(w) && !STOP_WORDS.has(w));
   const counts: Record<string, number> = {};
   
   // Loop through words to count occurrences
@@ -71,12 +121,12 @@ export const getKeywordDensity = (text: string) => {
 };
 
 export const getAIInsights = (text: string) => {
-  if (text.length < 50) return "Draft 50+ characters to unlock AI insights...";
+  if (text.length < 50) return "Type 50+ characters to get instant writing feedback...";
   
   const stats = getStats(text);
   const insights: string[] = [];
   
-  // Real logic gates for AI insights
+  // Rule-based writing feedback
   if (stats.words < 100) {
     insights.push("Text is brief. Consider expanding for more impact.");
   } else if (stats.words > 500) {
@@ -101,7 +151,7 @@ export const getAIInsights = (text: string) => {
   }
   
   // Word variety analysis
-  const uniqueWords = new Set(text.toLowerCase().match(/\b\w+\b/g) || []);
+  const uniqueWords = getUniqueWords(text);
   const uniqueRatio = uniqueWords.size / Math.max(stats.words, 1);
   if (uniqueRatio < 0.4) {
     insights.push("Word variety could be improved for better engagement.");

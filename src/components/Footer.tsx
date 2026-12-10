@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { TOOLS, CATEGORY_LABELS } from '../data/tools';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -8,7 +9,7 @@ const Footer = () => {
       <div className="max-w-7xl mx-auto px-6">
         
         {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-12 mb-16">
           
           {/* Brand Column */}
           <div className="lg:col-span-1">
@@ -21,44 +22,29 @@ const Footer = () => {
               </span>
             </Link>
             <p className="text-slate-500 text-sm leading-relaxed font-medium">
-              The premier AI-driven writing suite for professional creators, marketers, and students.
+              Free, private writing tools for students, teachers, writers and marketers. Everything runs in your browser.
             </p>
           </div>
 
-          {/* Tools Column 1 */}
-          <div>
-            <h4 className="text-xs font-black uppercase tracking-widest text-slate-900 mb-6">Core Tools</h4>
-            <ul className="flex flex-col gap-4">
-              <li><Link to="/" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Word Counter</Link></li>
-              <li><Link to="/case-converter" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Case Converter</Link></li>
-              <li><Link to="/text-diff" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Text Diff Checker</Link></li>
-              <li><Link to="/lorem-ipsum" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Lorem Ipsum</Link></li>
-            </ul>
-          </div>
-
-          {/* Tools Column 2 */}
-          <div>
-            <h4 className="text-xs font-black uppercase tracking-widest text-slate-900 mb-6">Analysis</h4>
-            <ul className="flex flex-col gap-4">
-              <li><Link to="/readability-scorer" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Readability Scorer</Link></li>
-              <li><Link to="/word-frequency" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Word Frequency</Link></li>
-              <li><Link to="/verb-finder" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Verb Finder</Link></li>
-              <li><Link to="/passive-voice" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Passive Voice</Link></li>
-              <li><Link to="/tone-analyzer" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Tone Analyzer</Link></li>
-              <li><Link to="/adverb-spotter" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Adverb & Fluff Spotter</Link></li>
-              <li><Link to="/sentence-length" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Sentence Length</Link></li>
-              <li><Link to="/grammar-checker" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Grammar Checker</Link></li>
-            </ul>
-          </div>
+          {(['count', 'grammar', 'style', 'utility'] as const).map((cat) => (
+            <div key={cat}>
+              <h4 className="text-xs font-black uppercase tracking-widest text-slate-900 mb-6">{CATEGORY_LABELS[cat]}</h4>
+              <ul className="flex flex-col gap-4">
+                {TOOLS.filter((t) => t.category === cat).map((t) => (
+                  <li key={t.slug}><Link to={t.path} className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">{t.name}</Link></li>
+                ))}
+              </ul>
+            </div>
+          ))}
 
           {/* Company Column */}
           <div>
             <h4 className="text-xs font-black uppercase tracking-widest text-slate-900 mb-6">Company</h4>
             <ul className="flex flex-col gap-4">
-              <li><Link to="/blog" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Blog & Guides</Link></li>
-              <li><Link to="/contact" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Contact Support</Link></li>
-              <li><Link to="/privacy" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Privacy Policy</Link></li>
-              <li><Link to="/terms" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Terms of Service</Link></li>
+              <li><Link to="/blog/" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Blog & Guides</Link></li>
+              <li><Link to="/contact/" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Contact Support</Link></li>
+              <li><Link to="/privacy/" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Privacy Policy</Link></li>
+              <li><Link to="/terms/" className="text-slate-500 hover:text-indigo-600 text-sm font-bold transition-colors">Terms of Service</Link></li>
             </ul>
           </div>
 

@@ -25,14 +25,14 @@ Live: https://verbometrics.com
 ## Adding a tool
 
 1. Create `src/pages/<Tool>.tsx` with a default export and an `<SEO title description path />` block (see `src/components/SEO.tsx`).
-2. Register the route in `src/App.tsx` (lazy import + `<Route>`).
-3. Add the path to `reactSnap.include` in `package.json`.
-4. Add an entry to `public/sitemap.xml`.
-5. Add a card to the `tools` array in `src/components/Header.tsx`.
+2. Add it to `TOOLS` in `src/data/tools.ts` (drives the header, footer and related-tool links).
+3. Add its how-to / FAQ copy to `src/content/toolGuides.ts`.
+4. Register the route in `src/App.tsx`: `<><Tool /><Guide slug="..." /></>`.
+5. Add the path to `reactSnap.include` in `package.json` and to `public/sitemap.xml`.
 
 ## Adding a blog post
 
-Posts are template literals in `src/App.tsx` passed to `<BlogPost>`. Add the content constant, a route, and an entry to the blog index + sitemap.
+Add an entry to `POSTS` in `src/content/posts.ts` (HTML content, SEO title/description, ISO date). The `/blog/:slug` route, blog index and "More guides" links pick it up automatically. Then add the path to `reactSnap.include` and `public/sitemap.xml`. Use trailing-slash internal links (`/verb-finder/`).
 
 ## Deploy
 
