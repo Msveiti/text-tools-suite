@@ -247,8 +247,10 @@ body {
   @apply text-xl font-bold text-slate-900 mb-3;
 }
 
-/* Link styling inside prose */
-.prose a {
+/* Link styling inside prose. Only plain text links: anchors with their own
+   classes (CTA buttons) keep their own colors. :where() keeps specificity
+   low so utility classes like text-white are not overridden. */
+.prose :where(a:not([class])) {
   @apply text-indigo-600 no-underline hover:underline;
 }
 
