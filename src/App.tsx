@@ -3,6 +3,7 @@ const WordCounter = lazy(() => import('./pages/WordCounter'));
 const CaseConverter = lazy(() => import('./pages/CaseConverter'));
 const Contact = lazy(() => import('./pages/Contact'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const BlogPost = lazy(() => import('./pages/BlogPosts'));
 const LoremIpsum = lazy(() => import('./pages/LoremIpsum'));
 const TextDiff = lazy(() => import('./pages/TextDiff'));
@@ -121,15 +122,7 @@ function App() {
             {/* Support & Legal */}
             <Route path="/contact" element={<Contact />} />
             
-            <Route path="/privacy" element={
-              <LegalPage 
-                title="Privacy Policy" 
-                lastUpdated="Jan 22, 2026" 
-                path="/privacy"
-              >
-                <p>VerboMetrics respects your privacy. All text is processed locally in your browser and is never stored on our servers.</p>
-              </LegalPage>
-            } />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
             
             <Route path="/terms" element={
               <LegalPage 
