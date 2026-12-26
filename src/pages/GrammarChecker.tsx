@@ -1,82 +1,73 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { SEO } from '../components/SEO';
-import { Home, ShieldAlert, CheckCircle, AlertOctagon } from 'lucide-react';
+import { Home, ShieldAlert, CheckCircle, AlertOctagon, Loader2, PenLine, WifiOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useGrammarCheck } from '../grammar/useGrammarCheck';
+import type { Issue, IssueKind, SpellingVariant } from '../grammar/types';
+
+const KIND_LABELS: Record<IssueKind, string> = {
+  spelling: 'Spelling',
+  grammar: 'Grammar',
+  punctuation: 'Punctuation & capitals',
+  style: 'Style',
+};
+
+const KIND_STYLES: Record<IssueKind, string> = {
+  spelling: 'bg-rose-200 text-rose-900 border-rose-300',
+  grammar: 'bg-orange-200 text-orange-900 border-orange-300',
+  punctuation: 'bg-blue-200 text-blue-900 border-blue-300',
+  style: 'bg-purple-200 text-purple-900 border-purple-300',
+};
+
+const suggestionText = (suggestions: string[]) =>
+  suggestions.map((s) => (s.trim() ? `“${s}”` : s ? 'a single space' : 'remove it')).join(' or ');
+
+const describe = (issue: Issue) =>
+  issue.suggestions.length > 0 ? `${issue.message} Try: ${suggestionText(issue.suggestions)}` : issue.message;
+
+/** The text with each issue marked. Overlapping issues share the first mark. */
+const highlight = (text: string, issues: Issue[]) => {
+  const parts: ReactNode[] = [];
+  let position = 0;
+  issues.forEach((issue, i) => {
+    if (issue.start < position || issue.kind === 'style') return;
+    parts.push(text.slice(position, issue.start));
+    parts.push(
+      <mark
+        key={i}
+        className={`font-bold px-1 rounded border cursor-help ${KIND_STYLES[issue.kind]}`}
+        title={describe(issue)}
+      >
+        {text.slice(issue.start, issue.end)}
+      </mark>,
+    );
+    position = issue.end;
+  });
+  parts.push(text.slice(position));
+  return parts;
+};
 
 const GrammarChecker = () => {
   const [text, setText] = useState('');
+  const [variant, setVariant] = useState<SpellingVariant>('us');
+  const { status, issues, retry } = useGrammarCheck(text, variant);
 
-  const analysis = useMemo(() => {
-    if (!text.trim()) return { html: '', errorCount: 0 };
-
-    let errorCount = 0;
-    
-    // Escape standard HTML first to prevent XSS
-    let escaped = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    // RULE 1: Repeated words (e.g., "the the")
-    escaped = escaped.replace(/\b([a-zA-Z]+)\s+\1\b/gi, (match) => {
-      errorCount++;
-      return `<mark class="bg-rose-200 text-rose-900 font-bold px-1 rounded border border-rose-300 cursor-help" title="Error: Repeated word">${match}</mark>`;
-    });
-
-    // RULE 2: Space before punctuation (e.g., "word ,")
-    escaped = escaped.replace(/\s+([.,?!;])/g, (match) => {
-      errorCount++;
-      return `<mark class="bg-amber-200 text-amber-900 font-bold px-1 rounded border border-amber-300 cursor-help" title="Error: Extra space before punctuation">${match}</mark>`;
-    });
-
-    // RULE 3: Basic Article Error ("a" before vowel)
-    // Note: English phonetics are tricky (e.g., "a user", "an hour"). This catches the basic mistakes.
-    escaped = escaped.replace(/\b([Aa])\s+([aeiouAEIOU][a-zA-Z]*)\b/g, (match, _p1, p2) => {
-      const lowerWord = p2.toLowerCase();
-      // Ignore common phonetic exceptions
-      if (lowerWord.startsWith('u') || lowerWord.startsWith('eu') || lowerWord.startsWith('one')) {
-        return match; 
-      }
-      errorCount++;
-      return `<mark class="bg-orange-200 text-orange-900 font-bold px-1 rounded border border-orange-300 cursor-help" title="Rule: Use 'an' before a vowel sound">${match}</mark>`;
-    });
-
-    // RULE 3b: Common word mix-ups
-    const mixups: [RegExp, string][] = [
-      [/\b(could|should|would|must|might) of\b/gi, "Use 'have' (e.g. 'could have'), not 'of'"],
-      [/\balot\b/gi, "'A lot' is two words"],
-      [/\b(more|less|better|worse|rather|other|bigger|smaller|faster|easier|harder) then\b/gi, "Use 'than' for comparisons"],
-      [/\byour welcome\b/gi, "Use 'you're welcome' (you are)"],
-      [/\birregardless\b/gi, "Use 'regardless'"],
-      [/\bits a\b/g, "Did you mean 'it's a' (it is)?"],
-    ];
-    mixups.forEach(([pattern, tip]) => {
-      escaped = escaped.replace(pattern, (match) => {
-        errorCount++;
-        return `<mark class="bg-rose-100 text-rose-900 font-bold px-1 rounded border border-rose-300 cursor-help" title="${tip.replace(/'/g, '&#39;')}">${match}</mark>`;
-      });
-    });
-
-    // RULE 4: Missing capitalization at the start of a sentence
-    escaped = escaped.replace(/([.!?]\s+)([a-z])/g, (_match, p1, p2) => {
-      errorCount++;
-      return `${p1}<mark class="bg-blue-200 text-blue-900 font-bold px-1 rounded border border-blue-300 cursor-help" title="Error: Sentence should start with a capital letter">${p2}</mark>`;
-    });
-
-    // RULE 5: Double spaces between words
-    escaped = escaped.replace(/([A-Za-z.,!?])\s{2,}([A-Za-z])/g, (_match, p1, p2) => {
-      errorCount++;
-      return `${p1}<mark class="bg-purple-200 text-purple-900 font-bold px-1 rounded border border-purple-300 cursor-help" title="Error: Multiple spaces detected">  </mark>${p2}`;
-    });
-
-    return { html: escaped, errorCount };
-  }, [text]);
+  const summary = {
+    empty: { icon: <PenLine className="w-8 h-8 text-slate-300" />, title: 'Ready', note: 'Add your text' },
+    loading: { icon: <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />, title: 'Loading', note: 'First check only' },
+    checking: { icon: <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />, title: 'Checking', note: 'One moment' },
+    error: { icon: <WifiOff className="w-8 h-8 text-amber-500" />, title: 'Not checked', note: 'Loading failed' },
+    done: issues.length > 0
+      ? { icon: <AlertOctagon className="w-8 h-8 text-rose-500" />, title: String(issues.length), note: issues.length === 1 ? 'Thing to check' : 'Things to check' }
+      : { icon: <CheckCircle className="w-8 h-8 text-emerald-500" />, title: 'None found', note: 'Still proofread' },
+  }[status];
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12 animate-in">
       <SEO 
         title="Free Grammar Checker | No Sign Up Required" 
-        description="Check your text for grammar, spelling, and punctuation errors instantly. 100% free online grammar checker with no sign up needed." 
+        description="Check your text for spelling, grammar and punctuation mistakes. Free online grammar checker that runs in your browser, with no sign up needed." 
         path="/grammar-checker" 
       />
 
@@ -99,79 +90,130 @@ const GrammarChecker = () => {
             Grammar Checker
           </h1>
           <p className="text-slate-500 mt-2 text-base md:text-lg">
-            Instantly spot typos, repeated words, and punctuation mistakes.
+            Find spelling, grammar and punctuation mistakes in English text.
           </p>
         </div>
 
         {/* Live Stats Box */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4 min-w-[200px] justify-center">
-          {analysis.errorCount > 0 ? (
-            <>
-              <AlertOctagon className="w-8 h-8 text-rose-500" />
-              <div>
-                <div className="text-3xl font-black text-slate-900">{analysis.errorCount}</div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Issues Found</div>
-              </div>
-            </>
-          ) : (
-            <>
-              <CheckCircle className="w-8 h-8 text-emerald-500" />
-              <div>
-                <div className="text-xl font-black text-slate-900">Looks Good!</div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">0 Errors Detected</div>
-              </div>
-            </>
-          )}
+        <div role="status" className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4 min-w-[220px] justify-center">
+          {summary.icon}
+          <div>
+            <div className="text-2xl font-black text-slate-900">{summary.title}</div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">{summary.note}</div>
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Input Area */}
         <div className="space-y-4">
-          <div className="flex justify-between items-center ml-4">
-            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+          <div className="flex justify-between items-center gap-4 mx-4">
+            <label htmlFor="grammar-text" className="text-[10px] font-black uppercase tracking-widest text-slate-500">
               Your Text
             </label>
-            <button 
-              onClick={() => setText('')}
-              className="text-[10px] font-black uppercase tracking-widest text-rose-400 hover:text-rose-600 transition-colors"
-            >
-              Clear
-            </button>
+            <div className="flex items-center gap-4">
+              <select
+                aria-label="Spelling"
+                value={variant}
+                onChange={(e) => setVariant(e.target.value as SpellingVariant)}
+                className="text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1"
+              >
+                <option value="us">American spelling</option>
+                <option value="uk">British spelling</option>
+              </select>
+              <button 
+                onClick={() => setText('')}
+                className="text-[10px] font-black uppercase tracking-widest text-rose-500 hover:text-rose-600 transition-colors"
+              >
+                Clear
+              </button>
+            </div>
           </div>
           <textarea
+            id="grammar-text"
             className="w-full h-[500px] p-6 md:p-8 rounded-[32px] md:rounded-[40px] bg-white border border-slate-100 shadow-sm focus:ring-4 ring-indigo-500/5 outline-none transition-all text-slate-600 text-lg leading-relaxed resize-none"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Paste your text here... Try typing 'the the', or adding a space before a comma , to see the checker in action."
+            placeholder="Paste your text here... Or try: She don't like teh weather."
             spellCheck="false"
           />
         </div>
 
         {/* Highlighted Output Area */}
         <div className="space-y-4">
-          <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-4 flex items-center gap-2">
-            <ShieldAlert className="w-3 h-3" /> Error Report
-          </label>
+          <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4 flex items-center gap-2 min-h-[26px]">
+            <ShieldAlert className="w-3 h-3" /> Report
+          </div>
           <div className="w-full h-[500px] overflow-y-auto p-6 md:p-8 rounded-[32px] md:rounded-[40px] bg-slate-50 border border-slate-100 shadow-inner">
-            {!text ? (
-              <div className="flex items-center justify-center h-full text-slate-400 italic">
-                Errors will be highlighted here. Hover over them to see the rule.
+            {status === 'empty' && (
+              <div className="flex items-center justify-center h-full text-slate-500 italic text-center">
+                Possible mistakes will be highlighted here, with a suggested fix for each.
               </div>
-            ) : analysis.errorCount === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-emerald-500">
-                <CheckCircle className="w-12 h-12 mb-4 opacity-50" />
-                <p className="font-medium text-center">No basic grammar or spacing errors detected!</p>
+            )}
+            {(status === 'loading' || status === 'checking') && (
+              <div className="flex flex-col items-center justify-center h-full text-slate-500 text-center">
+                <Loader2 className="w-10 h-10 mb-4 animate-spin text-indigo-400" />
+                <p className="font-medium">{status === 'loading' ? 'Loading the checker...' : 'Checking...'}</p>
+                {status === 'loading' && (
+                  <p className="text-sm mt-2 max-w-xs">
+                    The first check downloads about 8 MB, so your text can be checked on your own device.
+                  </p>
+                )}
               </div>
-            ) : (
-              <div 
-                className="text-lg leading-relaxed text-slate-700 whitespace-pre-wrap"
-                dangerouslySetInnerHTML={{ __html: analysis.html }}
-              />
+            )}
+            {status === 'error' && (
+              <div className="flex flex-col items-center justify-center h-full text-slate-600 text-center">
+                <WifiOff className="w-10 h-10 mb-4 text-amber-500" />
+                <p className="font-medium">The checker could not load, so your text has not been checked.</p>
+                <button
+                  onClick={retry}
+                  className="mt-4 px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-colors"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+            {status === 'done' && issues.length === 0 && (
+              <div className="flex flex-col items-center justify-center h-full text-center">
+                <CheckCircle className="w-12 h-12 mb-4 text-emerald-500 opacity-60" />
+                <p className="font-medium text-emerald-700">No mistakes found.</p>
+                <p className="text-sm text-slate-500 mt-2 max-w-xs">
+                  This checker can miss some mistakes, so read your text once more before you send it.
+                </p>
+              </div>
+            )}
+            {status === 'done' && issues.length > 0 && (
+              <>
+                <div className="text-lg leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
+                  {highlight(text, issues)}
+                </div>
+                <ul className="mt-8 space-y-3">
+                  {issues.map((issue, i) => (
+                    <li key={i} className="bg-white rounded-2xl border border-slate-100 p-4 text-sm text-slate-600">
+                      <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded border mb-2 ${KIND_STYLES[issue.kind]}`}>
+                        {KIND_LABELS[issue.kind]}
+                      </span>
+                      <p>{issue.message}</p>
+                      {issue.suggestions.length > 0 && (
+                        <p className="mt-1">
+                          Try: <strong className="text-slate-900">{suggestionText(issue.suggestions)}</strong>
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </div>
         </div>
       </div>
+      <p className="mt-6 ml-4 text-xs text-slate-500">
+        Uses the open-source{' '}
+        <a href="https://writewithharper.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-indigo-600">
+          Harper
+        </a>{' '}
+        grammar engine, running in your browser.
+      </p>
     </div>
   );
 };

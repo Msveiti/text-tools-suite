@@ -512,32 +512,39 @@ export const TOOL_GUIDES: Record<string, ToolGuideContent> = {
     title: 'How to use the grammar checker',
     steps: [
       'Paste or type your text.',
-      'Possible problems are highlighted in color. Hover over a highlight to see what the rule is.',
-      'Fix each issue in your text and watch the error count drop.',
+      'Possible mistakes are highlighted in color. The list below them explains each one and suggests a fix.',
+      'Fix each issue in your text and watch the count drop.',
       'Do a final read-through: no automated checker catches everything.',
     ],
     sections: [
       {
         heading: 'What it checks',
         list: [
-          'Repeated words ("the the")',
-          'Extra spaces before punctuation and double spaces between words',
-          '"A" before a vowel sound where "an" is needed',
-          'Sentences that start with a lowercase letter',
-          'Common mix-ups: "could of" (could have), "alot" (a lot), "more then" (more than), "your welcome" (you\'re welcome)',
+          'Spelling, in American or British English',
+          'Verbs that do not match their subject ("she don\'t", "they was")',
+          'Commonly confused words: "your" and "you\'re", "their" and "they\'re", "then" and "than", "could of" and "could have"',
+          '"A" and "an", and "mine" where "my" is needed',
+          'Capital letters at the start of a sentence, and a missing full stop at the end',
+          'Repeated words, extra spaces and very long sentences',
+        ],
+      },
+      {
+        heading: 'What it can miss',
+        paragraphs: [
+          'It works in English only. It finds common mistakes, but not all of them: a sentence can be wrong in a way it does not recognize, such as the wrong tense ("Yesterday I go"). It can also flag names and unusual words that are correct. Treat each highlight as a suggestion.',
         ],
       },
       {
         heading: 'Private by design',
         paragraphs: [
-          'Many grammar tools upload your text to their servers. VerboMetrics checks your text in your browser, so essays, contracts and private emails never leave your device. There is no account and no word limit.',
+          'Many grammar tools upload your text to their servers. VerboMetrics checks your text in your browser, so essays, contracts and private emails never leave your device. There is no account and no word limit. The first check downloads the grammar engine (about 8 MB), so it can take a little longer on a slow connection.',
         ],
       },
     ],
     faqs: [
       { q: 'Is this grammar checker really free?', a: 'Yes. There is no signup, no premium tier and no word limit.' },
       { q: 'Does it upload my text?', a: 'No. All checks run locally in your browser.' },
-      { q: 'Can it replace a human proofreader?', a: 'No. It catches common mechanical mistakes quickly. Read your text aloud for a final check of meaning and flow.' },
+      { q: 'Can it replace a human proofreader?', a: 'No. It catches many common mistakes quickly, but not all of them. Read your text aloud for a final check of meaning and flow.' },
     ],
     related: ['passive-voice', 'parts-of-speech', 'readability-scorer', 'adverb-spotter'],
   },
