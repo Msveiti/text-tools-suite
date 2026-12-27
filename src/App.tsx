@@ -68,7 +68,10 @@ const RedirectOldLinks = () => {
     const isReactSnap = navigator.userAgent === 'ReactSnap';
     
     if (location.pathname.endsWith('.html') && !isReactSnap) {
-      const newPath = location.pathname.replace('.html', '');
+      // "/index.html" is the folder's own page ("/" or "/blog/"), not "/index".
+      const newPath = location.pathname
+        .replace(/\/index\.html$/, '/')
+        .replace(/\.html$/, '');
       navigate(newPath, { replace: true });
     }
   }, [location, navigate]);

@@ -7,7 +7,8 @@
         var path = window.location.pathname;
         // Check if it ends in .html AND the visitor is NOT react-snap
         if (path.endsWith('.html') && navigator.userAgent !== 'ReactSnap') {
-          var newPath = path.replace(/\.html$/, '');
+          // "/index.html" is the folder's own page ("/" or "/blog/"), not "/index".
+          var newPath = path.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
           var newUrl = newPath + window.location.search + window.location.hash;
           window.location.replace(newUrl);
         }
